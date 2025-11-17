@@ -358,7 +358,7 @@ function App() {
                       <h3>直近の入出庫履歴</h3>
                       <button className="view-all-btn" onClick={() => setActiveTab('transactions')}>すべて表示</button>
                     </div>
-                    <div className="recent-transactions-list">
+                    <div className="recent-transactions-list" onClick={() => setActiveTab('transactions')}>
                       {mockTransactionData.slice(0, 5).map((transaction) => (
                         <div key={transaction.id} className="recent-tx-item">
                           <div className={`tx-type-indicator ${getTransactionTypeClass(transaction.type)}`}>
@@ -385,7 +385,7 @@ function App() {
                       <h3>直近の受発注履歴</h3>
                       <button className="view-all-btn" onClick={() => setActiveTab('orders')}>すべて表示</button>
                     </div>
-                    <div className="recent-orders-list">
+                    <div className="recent-orders-list" onClick={() => setActiveTab('orders')}>
                       {mockOrdersData.map((order) => (
                         <div key={order.id} className="recent-order-item">
                           <div className="order-header-row">

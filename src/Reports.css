@@ -29,7 +29,7 @@
   flex-wrap: wrap;
 }
 
-.filter-select {
+.reports .filter-select {
   padding: 0.65rem 1rem;
   border: 2px solid var(--border-color);
   border-radius: 8px;
@@ -41,18 +41,18 @@
   min-width: 180px;
 }
 
-.filter-select:hover {
+.reports .filter-select:hover {
   border-color: var(--secondary-color);
 }
 
-.filter-select:focus {
+.reports .filter-select:focus {
   outline: none;
   border-color: var(--secondary-color);
   box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
 }
 
-.generate-btn,
-.export-btn {
+.reports .generate-btn,
+.reports .export-btn {
   padding: 0.65rem 1.5rem;
   border: none;
   border-radius: 8px;
@@ -65,36 +65,37 @@
   gap: 0.5rem;
 }
 
-.generate-btn {
+.reports .generate-btn {
   background: linear-gradient(135deg, var(--secondary-color), #2980b9);
   color: white;
 }
 
-.generate-btn:hover {
+.reports .generate-btn:hover {
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(52, 152, 219, 0.3);
 }
 
-.export-btn {
+.reports .export-btn {
   background: linear-gradient(135deg, var(--success-color), #229954);
   color: white;
 }
 
-.export-btn:hover {
+.reports .export-btn:hover {
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(39, 174, 96, 0.3);
 }
 
 /* レポートセクション共通 */
-.report-section,
-.report-overview {
+.reports .report-section,
+.reports .report-overview {
   background: white;
   border-radius: var(--border-radius);
   box-shadow: var(--shadow);
   margin-bottom: 2rem;
+  padding: 2rem;
 }
 
-.section-header {
+.reports .section-header {
   margin-bottom: 2rem;
   display: flex;
   justify-content: space-between;
@@ -103,7 +104,7 @@
   gap: 1rem;
 }
 
-.section-header h3 {
+.reports .section-header h3 {
   margin: 0;
   color: var(--primary-color);
   font-size: 1.6rem;
@@ -113,7 +114,7 @@
   gap: 0.5rem;
 }
 
-.section-description {
+.reports .section-description {
   color: #7f8c8d;
   margin: 0;
   font-size: 1rem;
@@ -121,7 +122,7 @@
   flex-basis: 100%;
 }
 
-.last-updated {
+.reports .last-updated {
   font-size: 0.85rem;
   color: #95a5a6;
   white-space: nowrap;
