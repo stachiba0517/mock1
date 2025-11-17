@@ -445,10 +445,6 @@ function App() {
                       onChange={(e) => setSearchTerm(e.target.value)}
                       className="search-input"
                     />
-                    <button className="add-btn" onClick={() => {
-                      setEditingItem(null);
-                      setActiveTab('inventory-input');
-                    }}><MdAdd /> 新規追加</button>
                   </div>
                 </div>
 
