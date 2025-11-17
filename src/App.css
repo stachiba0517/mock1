@@ -1230,7 +1230,8 @@ body {
   background: white;
   border-radius: var(--border-radius);
   box-shadow: var(--shadow);
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: visible;
 }
 
 .inventory-table .table-header {
@@ -1248,11 +1249,13 @@ body {
 }
 
 .inventory-table.quantity-mode .table-header {
-  grid-template-columns: 120px 280px 120px 120px 120px 120px 1fr 120px;
+  grid-template-columns: 120px 280px 120px 120px 120px 120px minmax(150px, 1fr) 120px;
+  min-width: 1100px;
 }
 
 .inventory-table.value-mode .table-header {
-  grid-template-columns: 120px 280px 120px 120px 140px 140px 160px 160px 1fr 120px;
+  grid-template-columns: 100px 180px 100px 100px 110px 110px 130px 130px minmax(150px, 1fr) 100px;
+  min-width: 1200px;
 }
 
 .inventory-table .table-row {
@@ -1265,11 +1268,13 @@ body {
 }
 
 .inventory-table.quantity-mode .table-row {
-  grid-template-columns: 120px 280px 120px 120px 120px 120px 1fr 120px;
+  grid-template-columns: 120px 280px 120px 120px 120px 120px minmax(150px, 1fr) 120px;
+  min-width: 1100px;
 }
 
 .inventory-table.value-mode .table-row {
-  grid-template-columns: 120px 280px 120px 120px 140px 140px 160px 160px 1fr 120px;
+  grid-template-columns: 100px 180px 100px 100px 110px 110px 130px 130px minmax(150px, 1fr) 100px;
+  min-width: 1200px;
 }
 
 .inventory-table .table-row:hover {
@@ -2449,22 +2454,26 @@ body {
   }
 
   .inventory-table.quantity-mode .table-header {
-    grid-template-columns: 90px 180px 90px 90px 90px 90px 120px 80px;
+    grid-template-columns: 90px 160px 90px 90px 90px 90px minmax(100px, 1fr) 80px;
+    min-width: 900px;
     font-size: 0.8rem;
   }
 
   .inventory-table.value-mode .table-header {
-    grid-template-columns: 90px 180px 90px 90px 100px 100px 110px 110px 120px 80px;
+    grid-template-columns: 80px 140px 80px 80px 90px 90px 100px 100px minmax(100px, 1fr) 80px;
+    min-width: 1000px;
     font-size: 0.8rem;
   }
 
   .inventory-table.quantity-mode .table-row {
-    grid-template-columns: 90px 180px 90px 90px 90px 90px 120px 80px;
+    grid-template-columns: 90px 160px 90px 90px 90px 90px minmax(100px, 1fr) 80px;
+    min-width: 900px;
     font-size: 0.85rem;
   }
 
   .inventory-table.value-mode .table-row {
-    grid-template-columns: 90px 180px 90px 90px 100px 100px 110px 110px 120px 80px;
+    grid-template-columns: 80px 140px 80px 80px 90px 90px 100px 100px minmax(100px, 1fr) 80px;
+    min-width: 1000px;
     font-size: 0.85rem;
   }
 
