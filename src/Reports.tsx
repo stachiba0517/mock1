@@ -1,58 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { trackEvent } from './analytics';
+import { facts, Fact, months } from './data';
 
-// 明細データ（ピボットの元データ）
-interface Fact {
-  month: string;
-  category: string;
-  item: string;
-  warehouse: string;
-  type: string;
-  quantity: number;
-  amount: number;
-}
-
-const items = [
-  { name: 'スチール板材 5mm', category: '原材料', warehouse: '第1倉庫', price: 15000, base: 20 },
-  { name: 'ボルト M8x50', category: '部品', warehouse: '第2倉庫', price: 80, base: 150 },
-  { name: 'アルミニウム角材', category: '原材料', warehouse: '第1倉庫', price: 2500, base: 15 },
-  { name: '電動ドリル替刃', category: '工具', warehouse: '第3倉庫', price: 1200, base: 10 },
-  { name: '完成品 モーターケース', category: '完成品', warehouse: '完成品倉庫', price: 8500, base: 25 },
-  { name: '切削油 20L', category: '消耗品', warehouse: '化学品倉庫', price: 3200, base: 8 }
-];
-
-const months = ['2024-07', '2024-08', '2024-09', '2024-10', '2024-11', '2024-12', '2025-01'];
-
-function buildRecords(): Fact[] {
-  let seed = 42;
-  const rand = () => {
-    seed = (seed * 1103515245 + 12345) % 2147483648;
-    return seed / 2147483648;
-  };
-  const records: Fact[] = [];
-  for (const month of months) {
-    for (const it of items) {
-      for (const type of ['入庫', '出庫']) {
-        const count = 1 + Math.floor(rand() * 3);
-        for (let i = 0; i < count; i++) {
-          const quantity = Math.max(1, Math.round(it.base * (0.5 + rand())));
-          records.push({
-            month,
-            category: it.category,
-            item: it.name,
-            warehouse: it.warehouse,
-            type,
-            quantity,
-            amount: quantity * it.price
-          });
-        }
-      }
-    }
-  }
-  return records;
-}
-
-const records = buildRecords();
+const records: Fact[] = facts;
 
 type Dimension = 'month' | 'category' | 'item' | 'warehouse' | 'type';
 type Measure = 'quantity' | 'amount' | 'count';
@@ -66,7 +16,7 @@ const dimensionLabels: { [key in Dimension]: string } = {
 };
 
 const measureLabels: { [key in Measure]: string } = {
-  amount: '金額',
+  amount: '金額（原価）',
   quantity: '数量',
   count: '件数'
 };

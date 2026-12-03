@@ -1,24 +1,7 @@
 import React, { useState } from 'react';
 import { trackEvent } from './analytics';
 import Pill from './Pill';
-
-type OrderType = '受注' | '発注';
-type OrderStatus = '未処理' | '処理中' | '完了' | 'キャンセル';
-
-interface Order {
-  id: string;
-  type: OrderType;
-  orderNumber: string;
-  itemName: string;
-  quantity: number;
-  unitPrice: number;
-  totalAmount: number;
-  partner: string;
-  orderDate: string;
-  deliveryDate: string;
-  status: OrderStatus;
-  notes: string;
-}
+import { orders as initialOrders, Order, OrderType, OrderStatus, BASE_DATE, isLate } from './data';
 
 interface OrderForm {
   type: OrderType;
@@ -32,20 +15,13 @@ interface OrderForm {
   notes: string;
 }
 
-const mockOrders: Order[] = [
-  { id: 'ORD001', type: '発注', orderNumber: 'PO-2025-001', itemName: 'スチール板材 5mm', quantity: 100, unitPrice: 15000, totalAmount: 1500000, partner: '鋼材株式会社', orderDate: '2025-01-15', deliveryDate: '2025-01-25', status: '処理中', notes: '定期発注分' },
-  { id: 'ORD002', type: '受注', orderNumber: 'SO-2025-012', itemName: '完成品 モーターケース', quantity: 50, unitPrice: 8500, totalAmount: 425000, partner: 'ABC製造株式会社', orderDate: '2025-01-14', deliveryDate: '2025-02-01', status: '未処理', notes: '特急対応希望' },
-  { id: 'ORD003', type: '発注', orderNumber: 'PO-2025-002', itemName: 'ボルト M8x50', quantity: 500, unitPrice: 80, totalAmount: 40000, partner: 'ネジ専門商事', orderDate: '2025-01-13', deliveryDate: '2025-01-20', status: '完了', notes: '' },
-  { id: 'ORD004', type: '受注', orderNumber: 'SO-2025-013', itemName: '電動ドリル替刃', quantity: 30, unitPrice: 1200, totalAmount: 36000, partner: '工具販売株式会社', orderDate: '2025-01-12', deliveryDate: '2025-01-22', status: '処理中', notes: '' }
-];
-
 const emptyForm = (): OrderForm => ({
   type: '受注',
   itemName: '',
   quantity: '',
   unitPrice: '',
   partner: '',
-  orderDate: new Date().toISOString().split('T')[0],
+  orderDate: BASE_DATE,
   deliveryDate: '',
   status: '未処理',
   notes: ''
@@ -55,7 +31,7 @@ export default function OrderManagement() {
   const [filterType, setFilterType] = useState<'all' | OrderType>('all');
   const [filterStatus, setFilterStatus] = useState<'all' | OrderStatus>('all');
   const [searchTerm, setSearchTerm] = useState('');
-  const [orders, setOrders] = useState<Order[]>(mockOrders);
+  const [orders, setOrders] = useState<Order[]>(initialOrders);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingOrder, setEditingOrder] = useState<Order | null>(null);
   const [formData, setFormData] = useState<OrderForm>(emptyForm());
@@ -181,7 +157,7 @@ export default function OrderManagement() {
               <td className="num">¥{order.unitPrice.toLocaleString()}</td>
               <td className="num">¥{order.totalAmount.toLocaleString()}</td>
               <td>{order.orderDate}</td>
-              <td>{order.deliveryDate}</td>
+              <td className={isLate(order) ? 'minus strong free' : ''}><span className="nowrap">{order.deliveryDate}</span>{isLate(order) && <> <Pill label="遅れ" /></>}</td>
               <td><Pill label={order.status} /></td>
               <td className="actions">
                 <button className="link" onClick={() => handleOpenModal(order)}>編集</button>

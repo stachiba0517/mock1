@@ -5,47 +5,19 @@ import { trackEvent, trackPage } from './analytics';
 import OrderManagement from './OrderManagement';
 import Reports from './Reports';
 import Pill from './Pill';
+import {
+  BASE_DATE, LEAD_DAYS, OVER_DAYS,
+  inventory, transactions, orders, stockStatuses,
+  formatDays, isLate, InventoryItem, StockStatus
+} from './data';
 
-// モックデータ
-const mockInventoryData = [
-  { id: 'INV001', name: 'スチール板材 5mm', category: '原材料', stock: 45, minStock: 20, costPrice: 12000, sellingPrice: 15000, location: '第1倉庫-A-01', status: 'normal' },
-  { id: 'INV002', name: 'ボルト M8x50', category: '部品', stock: 8, minStock: 10, costPrice: 60, sellingPrice: 80, location: '第2倉庫-B-03', status: 'low' },
-  { id: 'INV003', name: 'アルミニウム角材', category: '原材料', stock: 12, minStock: 15, costPrice: 2000, sellingPrice: 2500, location: '第1倉庫-A-05', status: 'low' },
-  { id: 'INV004', name: '電動ドリル替刃', category: '工具', stock: 25, minStock: 10, costPrice: 950, sellingPrice: 1200, location: '第3倉庫-C-02', status: 'normal' },
-  { id: 'INV005', name: '完成品 モーターケース', category: '完成品', stock: 0, minStock: 25, costPrice: 6500, sellingPrice: 8500, location: '完成品倉庫-F-01', status: 'out' },
-  { id: 'INV006', name: '切削油 20L', category: '消耗品', stock: 18, minStock: 12, costPrice: 2500, sellingPrice: 3200, location: '化学品倉庫-D-01', status: 'normal' }
-];
-
-const mockTransactionData = [
-  { id: 'TXN001', itemId: 'INV001', itemName: 'スチール板材 5mm', type: '入庫', quantity: 20, unitPrice: 15000, total: 300000, date: '2025-01-15', time: '10:30', operator: '田中太郎', reference: 'PO-2025-001', reason: '定期発注' },
-  { id: 'TXN002', itemId: 'INV002', itemName: 'ボルト M8x50', type: '出庫', quantity: -15, unitPrice: 80, total: -1200, date: '2025-01-14', time: '16:45', operator: '佐藤花子', reference: 'WO-2025-005', reason: '製品A100製造' },
-  { id: 'TXN003', itemId: 'INV003', itemName: 'アルミニウム角材', type: '調整', quantity: -3, unitPrice: 2500, total: -7500, date: '2025-01-13', time: '11:20', operator: '山田次郎', reference: 'ADJ-2025-001', reason: '棚卸調整' },
-  { id: 'TXN004', itemId: 'INV005', itemName: '完成品 モーターケース', type: '入庫', quantity: 10, unitPrice: 8500, total: 85000, date: '2025-01-12', time: '14:00', operator: '鈴木一郎', reference: 'WO-2025-003', reason: '製造完成' },
-  { id: 'TXN005', itemId: 'INV004', itemName: '電動ドリル替刃', type: '出庫', quantity: -5, unitPrice: 1200, total: -6000, date: '2025-01-11', time: '09:15', operator: '伊藤美咲', reference: 'SO-2025-012', reason: '顧客出荷' },
-  { id: 'TXN006', itemId: 'INV006', itemName: '切削油 20L', type: '入庫', quantity: 8, unitPrice: 3200, total: 25600, date: '2025-01-10', time: '15:30', operator: '高橋健太', reference: 'PO-2025-002', reason: '補充発注' },
-  { id: 'TXN007', itemId: 'INV001', itemName: 'スチール板材 5mm', type: '出庫', quantity: -12, unitPrice: 15000, total: -180000, date: '2025-01-09', time: '08:45', operator: '渡辺真由', reference: 'WO-2025-001', reason: '大型製品製造' },
-  { id: 'TXN008', itemId: 'INV002', itemName: 'ボルト M8x50', type: '入庫', quantity: 100, unitPrice: 80, total: 8000, date: '2025-01-08', time: '13:15', operator: '中村雅子', reference: 'PO-2025-003', reason: '月次補充' },
-];
-
-const mockOrdersData = [
-  { id: 'ORD001', type: '発注', orderNumber: 'PO-2025-001', itemName: 'スチール板材 5mm', quantity: 100, totalAmount: 1500000, partner: '鋼材株式会社', deliveryDate: '2025-01-25', status: '処理中' },
-  { id: 'ORD002', type: '受注', orderNumber: 'SO-2025-012', itemName: '完成品 モーターケース', quantity: 50, totalAmount: 425000, partner: 'ABC製造株式会社', deliveryDate: '2025-02-01', status: '未処理' },
-  { id: 'ORD003', type: '発注', orderNumber: 'PO-2025-002', itemName: 'ボルト M8x50', quantity: 500, totalAmount: 40000, partner: 'ネジ専門商事', deliveryDate: '2025-01-20', status: '完了' },
-  { id: 'ORD004', type: '受注', orderNumber: 'SO-2025-013', itemName: '電動ドリル替刃', quantity: 30, totalAmount: 36000, partner: '工具販売株式会社', deliveryDate: '2025-01-22', status: '処理中' },
-  { id: 'ORD005', type: '発注', orderNumber: 'PO-2025-003', itemName: 'アルミニウム角材', quantity: 50, totalAmount: 125000, partner: '金属材料店', deliveryDate: '2025-01-21', status: '処理中' },
-];
-
-type InventoryItem = typeof mockInventoryData[number];
 type InventoryViewMode = 'quantity' | 'value';
+type JudgementFilter = 'all' | 'shortage' | 'over';
 
 const yen = (n: number) => `¥${n.toLocaleString()}`;
+const shortDate = (d: string | null) => (d ? d.slice(5).replace('-', '/') : '—');
 
-const statusLabel: Record<string, string> = { normal: '', low: '不足', out: '欠品' };
-
-function StockStatus({ status }: { status: string }) {
-  if (status === 'normal') return null;
-  return <Pill label={statusLabel[status]} />;
-}
+const isShortage = (s: StockStatus) => s.judgement === '欠品' || s.judgement === '要発注' || s.judgement === '入荷待ち';
 
 function MovementForm({ kind, onCancel }: { kind: '入荷' | '出荷'; onCancel: () => void }) {
   return (
@@ -56,7 +28,7 @@ function MovementForm({ kind, onCancel }: { kind: '入荷' | '出荷'; onCancel:
           <label>品目 *
             <select>
               <option value="">選択してください</option>
-              {mockInventoryData.map(item => (
+              {inventory.map(item => (
                 <option key={item.id} value={item.id}>{item.id} {item.name}</option>
               ))}
             </select>
@@ -144,28 +116,39 @@ function InventoryForm({ item, onCancel }: { item: InventoryItem | null; onCance
 
 function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
-
-  useEffect(() => {
-    const title = activeTab === 'inventory-input' ? '在庫登録・編集' : menuItems.find(m => m.id === activeTab)?.label || activeTab;
-    trackPage(activeTab, title);
-  }, [activeTab]);
   const [searchTerm, setSearchTerm] = useState('');
+  const [judgementFilter, setJudgementFilter] = useState<JudgementFilter>('all');
   const [transactionFilter, setTransactionFilter] = useState('all');
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<InventoryItem | null>(null);
   const [inventoryViewMode, setInventoryViewMode] = useState<InventoryViewMode>('quantity');
   const [selectedYearMonth, setSelectedYearMonth] = useState('2025-01');
 
-  const totalStock = mockInventoryData.reduce((sum, item) => sum + item.stock, 0);
-  const totalValue = mockInventoryData.reduce((sum, item) => sum + item.stock * item.sellingPrice, 0);
-  const shortageItems = mockInventoryData.filter(item => item.stock < item.minStock);
+  useEffect(() => {
+    const title = activeTab === 'inventory-input' ? '在庫登録・編集' : menuItems.find(m => m.id === activeTab)?.label || activeTab;
+    trackPage(activeTab, title);
+  }, [activeTab]);
 
-  const filteredItems = mockInventoryData.filter(item =>
-    item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    item.id.toLowerCase().includes(searchTerm.toLowerCase())
+  // ホームの指標
+  const totalValue = stockStatuses.reduce((s, x) => s + x.value, 0);
+  const shortage = stockStatuses.filter(isShortage).sort((a, b) => a.daysLeft - b.daysLeft);
+  const needAction = shortage.filter(s => s.judgement !== '入荷待ち');
+  const over = stockStatuses.filter(s => s.judgement === '過剰').sort((a, b) => b.value - a.value);
+  const overValue = over.reduce((s, x) => s + x.value, 0);
+  const openOrders = orders
+    .filter(o => o.status === '未処理' || o.status === '処理中')
+    .sort((a, b) => a.deliveryDate.localeCompare(b.deliveryDate));
+  const lateOrders = openOrders.filter(isLate);
+
+  const term = searchTerm.toLowerCase();
+  const filteredStatuses = stockStatuses.filter(s =>
+    (s.item.name.toLowerCase().includes(term) || s.item.id.toLowerCase().includes(term)) &&
+    (judgementFilter === 'all' ||
+      (judgementFilter === 'shortage' && isShortage(s)) ||
+      (judgementFilter === 'over' && s.judgement === '過剰'))
   );
 
-  const filteredTransactions = mockTransactionData.filter(t =>
+  const filteredTransactions = transactions.filter(t =>
     (transactionFilter === 'all' || t.type === transactionFilter) &&
     t.date.startsWith(selectedYearMonth)
   );
@@ -179,7 +162,8 @@ function App() {
   const [ymYear, ymMonth] = selectedYearMonth.split('-');
   const yearMonthLabel = `${ymYear}年${parseInt(ymMonth)}月`;
 
-  const goInventory = (mode: InventoryViewMode) => {
+  const goInventory = (filter: JudgementFilter, mode: InventoryViewMode = 'quantity') => {
+    setJudgementFilter(filter);
     setInventoryViewMode(mode);
     setActiveTab('inventory');
   };
@@ -208,84 +192,123 @@ function App() {
         <main className="main">
           {activeTab === 'dashboard' && (
             <div className="page">
-              <h2>ホーム</h2>
+              <div className="page-head">
+                <h2>ホーム</h2>
+                <span className="note">基準日 {BASE_DATE}</span>
+              </div>
 
               <div className="summary">
-                <button className="summary-item summary-blue" onClick={() => goInventory('quantity')}>
-                  <span className="summary-label">総在庫数</span>
-                  <span className="summary-value">{totalStock.toLocaleString()}</span>
+                <button className={`summary-item ${needAction.length > 0 ? 'summary-red' : 'summary-green'}`} onClick={() => goInventory('shortage')}>
+                  <span className="summary-label">欠品・要発注</span>
+                  <span className="summary-value">{needAction.length}<small>品目</small></span>
+                  <span className="summary-sub">ほかに入荷待ち {shortage.length - needAction.length} 品目</span>
                 </button>
-                <button className="summary-item summary-green" onClick={() => goInventory('value')}>
-                  <span className="summary-label">在庫金額（売価）</span>
+                <button className={`summary-item ${lateOrders.length > 0 ? 'summary-red' : 'summary-green'}`} onClick={() => setActiveTab('orders')}>
+                  <span className="summary-label">納期遅れ</span>
+                  <span className="summary-value">{lateOrders.length}<small>件</small></span>
+                  <span className="summary-sub">
+                    入荷 {lateOrders.filter(o => o.type === '発注').length} 件 / 出荷 {lateOrders.filter(o => o.type === '受注').length} 件
+                  </span>
+                </button>
+                <button className="summary-item summary-purple" onClick={() => goInventory('over')}>
+                  <span className="summary-label">過剰在庫</span>
+                  <span className="summary-value">{yen(overValue)}</span>
+                  <span className="summary-sub">{over.length} 品目（{OVER_DAYS}日分を超える在庫）</span>
+                </button>
+                <button className="summary-item summary-blue" onClick={() => goInventory('all', 'value')}>
+                  <span className="summary-label">在庫金額（原価）</span>
                   <span className="summary-value">{yen(totalValue)}</span>
-                </button>
-                <button className={`summary-item ${shortageItems.length > 0 ? 'summary-orange' : 'summary-green'}`} onClick={() => goInventory('quantity')}>
-                  <span className="summary-label">要補充品目</span>
-                  <span className="summary-value">{shortageItems.length}</span>
+                  <span className="summary-sub">{inventory.length} 品目</span>
                 </button>
               </div>
 
-              <section>
-                <h3>要補充品目</h3>
+              <section className="panel panel-red">
+                <div className="section-head">
+                  <h3>欠品・欠品しそうな品目</h3>
+                  <span className="note">残り日数 = 在庫 ÷ 直近3か月の1日あたり出庫量。{LEAD_DAYS}日を切ったら発注が必要</span>
+                </div>
                 <table className="table">
                   <thead>
-                    <tr><th>品目コード</th><th>品名</th><th className="num">在庫</th><th className="num">最低在庫</th><th></th></tr>
+                    <tr>
+                      <th>判定</th>
+                      <th>品名</th>
+                      <th className="num">在庫</th>
+                      <th className="num">残り日数</th>
+                      <th>欠品見込み</th>
+                      <th className="num">入荷予定</th>
+                      <th className="num">受注残</th>
+                      <th></th>
+                    </tr>
                   </thead>
                   <tbody>
-                    {shortageItems.map(item => (
-                      <tr key={item.id}>
-                        <td>{item.id}</td>
-                        <td>{item.name}</td>
-                        <td className="num">{item.stock}</td>
-                        <td className="num">{item.minStock}</td>
-                        <td><StockStatus status={item.status} /></td>
+                    {shortage.map(s => (
+                      <tr key={s.item.id}>
+                        <td><Pill label={s.judgement} /></td>
+                        <td className="wrap">{s.item.name}</td>
+                        <td className="num">{s.item.stock}</td>
+                        <td className={`num ${s.daysLeft < LEAD_DAYS ? 'minus strong' : ''}`}>{s.item.stock === 0 ? '0日' : formatDays(s.daysLeft)}</td>
+                        <td>{s.item.stock === 0 ? '欠品中' : shortDate(s.runOutDate)}</td>
+                        <td className="num">{s.incomingQty > 0 ? `${s.incomingQty}（${shortDate(s.incomingDate)}）` : '—'}</td>
+                        <td className={`num ${s.outgoingQty > s.item.stock ? 'minus' : ''}`}>{s.outgoingQty || '—'}</td>
+                        <td className="actions">
+                          {s.judgement !== '入荷待ち' && (
+                            <button className="link" onClick={() => setActiveTab('orders')}>発注する</button>
+                          )}
+                        </td>
                       </tr>
                     ))}
+                    {shortage.length === 0 && (
+                      <tr><td colSpan={8} className="empty">欠品しそうな品目はありません</td></tr>
+                    )}
                   </tbody>
                 </table>
               </section>
 
               <div className="two-col">
-                <section>
+                <section className="panel">
                   <div className="section-head">
-                    <h3>最近の入出庫</h3>
-                    <button className="link" onClick={() => setActiveTab('transactions')}>一覧へ</button>
+                    <h3>入荷・出荷の予定</h3>
+                    <button className="link" onClick={() => setActiveTab('orders')}>受発注へ</button>
                   </div>
                   <table className="table">
                     <thead>
-                      <tr><th>日付</th><th>区分</th><th>品名</th><th className="num">数量</th></tr>
+                      <tr><th>納期</th><th>区分</th><th>品名</th><th className="num">数量</th><th></th></tr>
                     </thead>
                     <tbody>
-                      {mockTransactionData.slice(0, 5).map(t => (
-                        <tr key={t.id}>
-                          <td>{t.date.slice(5)}</td>
-                          <td><Pill label={t.type} /></td>
-                          <td>{t.itemName}</td>
-                          <td className="num">{t.quantity > 0 ? '+' : ''}{t.quantity}</td>
+                      {openOrders.map(o => (
+                        <tr key={o.id}>
+                          <td className={isLate(o) ? 'minus strong' : ''}>{shortDate(o.deliveryDate)}</td>
+                          <td><Pill label={o.type === '発注' ? '入荷' : '出荷'} /></td>
+                          <td className="wrap">{o.itemName}</td>
+                          <td className="num">{o.quantity.toLocaleString()}</td>
+                          <td>{isLate(o) && <Pill label="遅れ" />}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </section>
 
-                <section>
+                <section className="panel">
                   <div className="section-head">
-                    <h3>最近の受発注</h3>
-                    <button className="link" onClick={() => setActiveTab('orders')}>一覧へ</button>
+                    <h3>動きの少ない在庫</h3>
+                    <button className="link" onClick={() => goInventory('over')}>在庫一覧へ</button>
                   </div>
                   <table className="table">
                     <thead>
-                      <tr><th>納期</th><th>区分</th><th>品名</th><th>状態</th></tr>
+                      <tr><th>品名</th><th className="num">在庫</th><th className="num">在庫金額</th><th className="num">何日分</th></tr>
                     </thead>
                     <tbody>
-                      {mockOrdersData.map(o => (
-                        <tr key={o.id}>
-                          <td>{o.deliveryDate.slice(5)}</td>
-                          <td><Pill label={o.type} /></td>
-                          <td>{o.itemName}</td>
-                          <td><Pill label={o.status} /></td>
+                      {over.map(s => (
+                        <tr key={s.item.id}>
+                          <td className="wrap">{s.item.name}</td>
+                          <td className="num">{s.item.stock}</td>
+                          <td className="num">{yen(s.value)}</td>
+                          <td className="num">{formatDays(s.daysLeft)}</td>
                         </tr>
                       ))}
+                      {over.length === 0 && (
+                        <tr><td colSpan={4} className="empty">ありません</td></tr>
+                      )}
                     </tbody>
                   </table>
                 </section>
@@ -302,6 +325,11 @@ function App() {
                     <button className={inventoryViewMode === 'quantity' ? 'active' : ''} onClick={() => setInventoryViewMode('quantity')}>数量</button>
                     <button className={inventoryViewMode === 'value' ? 'active' : ''} onClick={() => setInventoryViewMode('value')}>金額</button>
                   </div>
+                  <select value={judgementFilter} onChange={(e) => setJudgementFilter(e.target.value as JudgementFilter)}>
+                    <option value="all">判定：すべて</option>
+                    <option value="shortage">欠品・要発注・入荷待ち</option>
+                    <option value="over">過剰</option>
+                  </select>
                   <input
                     type="text"
                     placeholder="品名・コードで検索"
@@ -315,62 +343,75 @@ function App() {
               <table className="table">
                 <thead>
                   <tr>
+                    <th>判定</th>
                     <th>品目コード</th>
                     <th>品名</th>
                     <th>区分</th>
                     {inventoryViewMode === 'quantity' ? (
-                      <><th className="num">在庫</th><th className="num">最低在庫</th></>
+                      <><th className="num">在庫</th><th className="num">最低在庫</th><th className="num">残り日数</th><th className="num">入荷予定</th></>
                     ) : (
                       <><th className="num">原価</th><th className="num">売価</th><th className="num">原価計</th><th className="num">売価計</th></>
                     )}
                     <th>保管場所</th>
                     <th></th>
-                    <th></th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredItems.map(item => (
-                    <tr key={item.id}>
-                      <td>{item.id}</td>
-                      <td>{item.name}</td>
-                      <td>{item.category}</td>
-                      {inventoryViewMode === 'quantity' ? (
-                        <><td className="num">{item.stock}</td><td className="num">{item.minStock}</td></>
-                      ) : (
-                        <>
-                          <td className="num">{yen(item.costPrice)}</td>
-                          <td className="num">{yen(item.sellingPrice)}</td>
-                          <td className="num">{yen(item.stock * item.costPrice)}</td>
-                          <td className="num">{yen(item.stock * item.sellingPrice)}</td>
-                        </>
-                      )}
-                      <td>{item.location}</td>
-                      <td><StockStatus status={item.status} /></td>
-                      <td className="actions">
-                        <button className="link" onClick={() => { setEditingItem(item); setActiveTab('inventory-input'); }}>編集</button>
-                      </td>
-                    </tr>
-                  ))}
+                  {filteredStatuses.map(s => {
+                    const item = s.item;
+                    return (
+                      <tr key={item.id}>
+                        <td><Pill label={s.judgement} /></td>
+                        <td>{item.id}</td>
+                        <td className="wrap">{item.name}</td>
+                        <td>{item.category}</td>
+                        {inventoryViewMode === 'quantity' ? (
+                          <>
+                            <td className={`num ${item.stock < item.minStock ? 'minus' : ''}`}>{item.stock}</td>
+                            <td className="num">{item.minStock}</td>
+                            <td className={`num ${s.daysLeft < LEAD_DAYS ? 'minus strong' : ''}`}>{item.stock === 0 ? '0日' : formatDays(s.daysLeft)}</td>
+                            <td className="num">{s.incomingQty > 0 ? `${s.incomingQty}（${shortDate(s.incomingDate)}）` : '—'}</td>
+                          </>
+                        ) : (
+                          <>
+                            <td className="num">{yen(item.costPrice)}</td>
+                            <td className="num">{yen(item.sellingPrice)}</td>
+                            <td className="num">{yen(item.stock * item.costPrice)}</td>
+                            <td className="num">{yen(item.stock * item.sellingPrice)}</td>
+                          </>
+                        )}
+                        <td>{item.location}</td>
+                        <td className="actions">
+                          <button className="link" onClick={() => { setEditingItem(item); setActiveTab('inventory-input'); }}>編集</button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {filteredStatuses.length === 0 && (
+                    <tr><td colSpan={10} className="empty">該当する品目はありません</td></tr>
+                  )}
                 </tbody>
                 <tfoot>
                   <tr>
+                    <td></td>
                     <td></td>
                     <td>合計</td>
                     <td></td>
                     {inventoryViewMode === 'quantity' ? (
                       <>
-                        <td className="num">{filteredItems.reduce((s, i) => s + i.stock, 0)}</td>
-                        <td className="num">{filteredItems.reduce((s, i) => s + i.minStock, 0)}</td>
+                        <td className="num">{filteredStatuses.reduce((sum, s) => sum + s.item.stock, 0)}</td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
                       </>
                     ) : (
                       <>
                         <td></td>
                         <td></td>
-                        <td className="num">{yen(filteredItems.reduce((s, i) => s + i.stock * i.costPrice, 0))}</td>
-                        <td className="num">{yen(filteredItems.reduce((s, i) => s + i.stock * i.sellingPrice, 0))}</td>
+                        <td className="num">{yen(filteredStatuses.reduce((sum, s) => sum + s.item.stock * s.item.costPrice, 0))}</td>
+                        <td className="num">{yen(filteredStatuses.reduce((sum, s) => sum + s.item.stock * s.item.sellingPrice, 0))}</td>
                       </>
                     )}
-                    <td></td>
                     <td></td>
                     <td></td>
                   </tr>

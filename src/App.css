@@ -300,6 +300,54 @@ textarea:focus {
 .summary-green .summary-value { color: #176b46; }
 .summary-orange { border-top-color: var(--warn); }
 .summary-orange .summary-value { color: var(--warn); }
+.summary-red { border-top-color: var(--danger); }
+.summary-red .summary-value { color: var(--danger); }
+.summary-purple { border-top-color: #6d4bb5; }
+.summary-purple .summary-value { color: #5b3a9c; }
+
+.summary-value small {
+  font-size: 12px;
+  font-weight: normal;
+  margin-left: 2px;
+}
+
+.summary-sub {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ホームの区画 */
+.panel .section-head {
+  margin-bottom: 8px;
+  gap: 12px;
+}
+
+.panel .section-head h3 {
+  margin: 0;
+}
+
+.panel h3::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 14px;
+  margin-right: 6px;
+  vertical-align: -2px;
+  background: var(--accent);
+}
+
+.panel-red h3::before {
+  background: var(--danger);
+}
+
+.panel-red .table {
+  border-color: #f1c9c4;
+}
+
+.panel-red .table th {
+  background: #fdeeec;
+  color: #a32b1f;
+}
 
 .summary-label {
   font-size: 12px;
@@ -340,6 +388,14 @@ textarea:focus {
   min-width: 8em;
 }
 
+.table td.free {
+  white-space: normal;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
 .table th {
   background: var(--accent-soft);
   font-weight: 600;
@@ -371,6 +427,10 @@ textarea:focus {
 
 .table .minus {
   color: var(--danger);
+}
+
+.table .strong {
+  font-weight: 600;
 }
 
 .table .actions {

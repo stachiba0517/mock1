@@ -11,8 +11,14 @@ const colors: { [label: string]: string } = {
   処理中: 'blue',
   完了: 'green',
   キャンセル: 'gray',
-  不足: 'orange',
-  欠品: 'red'
+  入荷: 'green',
+  出荷: 'orange',
+  欠品: 'red',
+  要発注: 'red',
+  入荷待ち: 'blue',
+  過剰: 'purple',
+  適正: 'gray',
+  遅れ: 'red'
 };
 
 export default function Pill({ label }: { label: string }) {
