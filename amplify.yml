@@ -4,6 +4,8 @@ frontend:
     preBuild:
       commands:
         - echo "Starting pre-build..."
+        - nvm install 24
+        - nvm use 24
         - node --version
         - npm --version
         - npm ci
