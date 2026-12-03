@@ -172,8 +172,8 @@ export default function OrderManagement() {
             <tr key={order.id}>
               <td>{order.type}</td>
               <td>{order.orderNumber}</td>
-              <td>{order.itemName}</td>
-              <td>{order.partner}</td>
+              <td className="wrap">{order.itemName}</td>
+              <td className="wrap">{order.partner}</td>
               <td className="num">{order.quantity.toLocaleString()}</td>
               <td className="num">¥{order.unitPrice.toLocaleString()}</td>
               <td className="num">¥{order.totalAmount.toLocaleString()}</td>

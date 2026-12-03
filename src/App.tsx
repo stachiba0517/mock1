@@ -410,12 +410,12 @@ function App() {
                       <td>{t.date} {t.time}</td>
                       <td>{t.type}</td>
                       <td>{t.itemId}</td>
-                      <td>{t.itemName}</td>
+                      <td className="wrap">{t.itemName}</td>
                       <td className={`num ${t.quantity < 0 ? 'minus' : ''}`}>{t.quantity > 0 ? '+' : ''}{t.quantity}</td>
                       <td className="num">{yen(Math.abs(t.total))}</td>
                       <td>{t.operator}</td>
                       <td>{t.reference}</td>
-                      <td>{t.reason}</td>
+                      <td className="wrap">{t.reason}</td>
                     </tr>
                   ))}
                   {filteredTransactions.length === 0 && (
