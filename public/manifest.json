@@ -1,6 +1,6 @@
 {
-  "short_name": "セキュアモックAPI",
-  "name": "AWS Amplify セキュアモックAPIアプリケーション",
+  "short_name": "在庫管理",
+  "name": "在庫管理システム",
   "icons": [
     {
       "src": "favicon.ico",
