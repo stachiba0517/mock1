@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import './App.css';
 import Menu, { ActiveTab, menuItems } from './Menu';
 import { trackEvent, trackPage } from './analytics';
@@ -21,6 +21,13 @@ const codeOf = (name: string) => inventory.find(i => i.name === name)?.id || '�
 const suggestedOrderQty = (s: StockStatus) => Math.max(10, Math.ceil((s.shortageQty + s.dailyUsage * 30) / 10) * 10);
 const lastSupplier = (itemName: string) =>
   orders.filter(o => o.type === '発注' && o.itemName === itemName).sort((a, b) => b.orderDate.localeCompare(a.orderDate))[0]?.partner || '';
+// 画面は URL の # 以降で管理する（例：#/inventory）。ブラウザの戻る・進むに対応
+const tabIds: ActiveTab[] = ['dashboard', 'inventory', 'transactions', 'reports', 'inventory-input', 'orders', 'receiving', 'shipping'];
+const tabFromHash = (): ActiveTab => {
+  const id = window.location.hash.replace('#', '').replace('/', '') as ActiveTab;
+  return tabIds.includes(id) ? id : 'dashboard';
+};
+
 const shortDate = (d: string | null) => (d ? d.slice(5).replace('-', '/') : '—');
 
 const isShortage = (s: StockStatus) => s.judgement === '欠品' || s.judgement === '要発注' || s.judgement === '入荷待ち';
@@ -121,7 +128,24 @@ function InventoryForm({ item, onCancel }: { item: InventoryItem | null; onCance
 }
 
 function App() {
-  const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
+  const [activeTab, setActiveTabState] = useState<ActiveTab>(tabFromHash);
+  const mainRef = useRef<HTMLElement>(null);
+
+  // 画面切替は URL を変えるだけ。実際の切替は hashchange で行う
+  const setActiveTab = (tab: ActiveTab) => {
+    if (tabFromHash() !== tab) window.location.hash = '/' + tab;
+  };
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const tab = tabFromHash();
+      setActiveTabState(tab);
+      if (tab !== 'orders') setOrderIntent(null);
+      mainRef.current?.scrollTo(0, 0);
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
   const [searchTerm, setSearchTerm] = useState('');
   const [judgementFilter, setJudgementFilter] = useState<JudgementFilter>('all');
   const [transactionFilter, setTransactionFilter] = useState('all');
@@ -231,7 +255,7 @@ function App() {
       <div className="body">
         <Menu activeTab={activeTab} setActiveTab={navigate} />
 
-        <main className="main">
+        <main className="main" ref={mainRef}>
           {activeTab === 'dashboard' && (
             <div className="page">
               <div className="page-head">
