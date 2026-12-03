@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { trackEvent } from './analytics';
 
 type OrderType = '受注' | '発注';
 type OrderStatus = '未処理' | '処理中' | '完了' | 'キャンセル';
@@ -113,6 +114,7 @@ export default function OrderManagement() {
         ...fields
       }, ...orders]);
     }
+    trackEvent('register', { form: editingOrder ? 'order_edit' : 'order_new' });
     handleCloseModal();
   };
 

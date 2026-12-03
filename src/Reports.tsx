@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { trackEvent } from './analytics';
 
 // 明細データ（ピボットの元データ）
 interface Fact {
@@ -125,6 +126,7 @@ export default function Reports() {
   ] as [string, ...(number | undefined)[]]);
 
   const exportCsv = () => {
+    trackEvent('csv_export', { screen: 'reports', rows: rowDim, columns: colDim || 'none', measure });
     const escape = (s: string) => `"${s.replace(/"/g, '""')}"`;
     const lines = [
       headers.map(escape).join(','),

@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import './App.css';
-import Menu, { ActiveTab } from './Menu';
+import Menu, { ActiveTab, menuItems } from './Menu';
+import { trackEvent, trackPage } from './analytics';
 import OrderManagement from './OrderManagement';
 import Reports from './Reports';
 
@@ -86,7 +87,7 @@ function MovementForm({ kind, onCancel }: { kind: '入荷' | '出荷'; onCancel:
         </label>
         <div className="form-actions">
           <button onClick={onCancel}>キャンセル</button>
-          <button className="primary">登録</button>
+          <button className="primary" onClick={() => trackEvent('register', { form: kind === '入荷' ? 'receiving' : 'shipping' })}>登録</button>
         </div>
       </div>
     </div>
@@ -133,7 +134,7 @@ function InventoryForm({ item, onCancel }: { item: InventoryItem | null; onCance
         </div>
         <div className="form-actions">
           <button onClick={onCancel}>キャンセル</button>
-          <button className="primary">{item ? '更新' : '登録'}</button>
+          <button className="primary" onClick={() => trackEvent('register', { form: item ? 'inventory_edit' : 'inventory_new' })}>{item ? '更新' : '登録'}</button>
         </div>
       </div>
     </div>
@@ -142,6 +143,11 @@ function InventoryForm({ item, onCancel }: { item: InventoryItem | null; onCance
 
 function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
+
+  useEffect(() => {
+    const title = activeTab === 'inventory-input' ? '在庫登録・編集' : menuItems.find(m => m.id === activeTab)?.label || activeTab;
+    trackPage(activeTab, title);
+  }, [activeTab]);
   const [searchTerm, setSearchTerm] = useState('');
   const [transactionFilter, setTransactionFilter] = useState('all');
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
@@ -386,7 +392,7 @@ function App() {
                     <option value="出庫">出庫</option>
                     <option value="調整">調整</option>
                   </select>
-                  <button>CSV出力</button>
+                  <button onClick={() => trackEvent('csv_export', { screen: 'transactions' })}>CSV出力</button>
                 </div>
               </div>
 

@@ -7,7 +7,7 @@ interface MenuProps {
   setActiveTab: (tab: ActiveTab) => void;
 }
 
-const menuItems: { id: ActiveTab; label: string }[] = [
+export const menuItems: { id: ActiveTab; label: string }[] = [
   { id: 'dashboard', label: 'ホーム' },
   { id: 'orders', label: '受発注' },
   { id: 'receiving', label: '入荷' },

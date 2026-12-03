@@ -270,3 +270,11 @@ MIT License - 商用利用可能
 ---
 
 **製造業の在庫管理を革新する、次世代のクラウドソリューション** 🚀
+## Google アナリティクス
+
+測定ID（`G-` で始まる文字列）を環境変数 `REACT_APP_GA_ID` に設定すると計測が有効になります。未設定のときは何も送信しません。
+
+- Amplify：アプリの「環境変数」に `REACT_APP_GA_ID` を追加して再デプロイ
+- ローカルで試す場合：`.env.local` に `REACT_APP_GA_ID=G-XXXXXXXXXX`
+
+送信する内容は画面名（page_view）と操作の種類（`csv_export`、`register`）だけです。ユーザー名・取引先・金額は送りません。実装は `src/analytics.ts`。
