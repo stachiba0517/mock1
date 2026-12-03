@@ -274,7 +274,7 @@ MIT License - 商用利用可能
 
 測定ID（`G-` で始まる文字列）を環境変数 `REACT_APP_GA_ID` に設定すると計測が有効になります。未設定のときは何も送信しません。
 
-- Amplify：アプリの「環境変数」に `REACT_APP_GA_ID` を追加して再デプロイ
+- 本番の測定IDは `.env.production` に記載済み（本番ビルドのときだけ有効）。変更する場合はこのファイルを書き換えるか、Amplify の環境変数 `REACT_APP_GA_ID` で上書き
 - ローカルで試す場合：`.env.local` に `REACT_APP_GA_ID=G-XXXXXXXXXX`
 
 送信する内容は画面名（page_view）と操作の種類（`csv_export`、`register`）だけです。ユーザー名・取引先・金額は送りません。実装は `src/analytics.ts`。
