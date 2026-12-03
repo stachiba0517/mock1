@@ -153,6 +153,9 @@ export interface StockStatus {
   incomingQty: number;    // 発注残
   incomingDate: string | null;
   outgoingQty: number;    // 受注残
+  shortageQty: number;    // 不足数（最低在庫・受注残を満たすのに足りない数。入荷予定を差し引く）
+  excessQty: number;      // 余剰数（OVER_DAYS 日分を超える数）
+  excessValue: number;    // 余剰金額（原価）
   judgement: Judgement;
 }
 
@@ -182,6 +185,10 @@ export function getStockStatus(item: InventoryItem): StockStatus {
   else if (daysLeft < LEAD_DAYS || item.stock < item.minStock) judgement = incomingQty > 0 ? '入荷待ち' : '要発注';
   else if (daysLeft > OVER_DAYS) judgement = '過剰';
 
+  const required = Math.max(item.minStock, outgoingQty);
+  const shortageQty = Math.max(0, required - item.stock - incomingQty);
+  const excessQty = judgement === '過剰' ? Math.max(0, item.stock - Math.ceil(dailyUsage * OVER_DAYS)) : 0;
+
   return {
     item,
     value: item.stock * item.costPrice,
@@ -191,6 +198,9 @@ export function getStockStatus(item: InventoryItem): StockStatus {
     incomingQty,
     incomingDate,
     outgoingQty,
+    shortageQty,
+    excessQty,
+    excessValue: excessQty * item.costPrice,
     judgement
   };
 }
@@ -199,6 +209,9 @@ export const stockStatuses = inventory.map(getStockStatus);
 
 export const formatDays = (days: number) =>
   !Number.isFinite(days) ? '—' : days < 1 ? '1日未満' : `${Math.floor(days)}日`;
+
+export const daysLate = (o: Order) =>
+  Math.round((new Date(BASE_DATE).getTime() - new Date(o.deliveryDate).getTime()) / 86400000);
 
 export const isLate = (o: Order) =>
   (o.status === '未処理' || o.status === '処理中') && o.deliveryDate < BASE_DATE;

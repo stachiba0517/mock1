@@ -8,13 +8,15 @@ import Pill from './Pill';
 import {
   BASE_DATE, LEAD_DAYS, OVER_DAYS,
   inventory, transactions, orders, stockStatuses,
-  formatDays, isLate, InventoryItem, StockStatus
+  formatDays, isLate, daysLate, InventoryItem, StockStatus
 } from './data';
 
 type InventoryViewMode = 'quantity' | 'value';
 type JudgementFilter = 'all' | 'shortage' | 'over';
 
 const yen = (n: number) => `¥${n.toLocaleString()}`;
+const pct = (part: number, whole: number) => `${whole > 0 ? ((part / whole) * 100).toFixed(1) : '0.0'}%`;
+const codeOf = (name: string) => inventory.find(i => i.name === name)?.id || '—';
 const shortDate = (d: string | null) => (d ? d.slice(5).replace('-', '/') : '—');
 
 const isShortage = (s: StockStatus) => s.judgement === '欠品' || s.judgement === '要発注' || s.judgement === '入荷待ち';
@@ -134,11 +136,24 @@ function App() {
   const shortage = stockStatuses.filter(isShortage).sort((a, b) => a.daysLeft - b.daysLeft);
   const needAction = shortage.filter(s => s.judgement !== '入荷待ち');
   const over = stockStatuses.filter(s => s.judgement === '過剰').sort((a, b) => b.value - a.value);
-  const overValue = over.reduce((s, x) => s + x.value, 0);
+  const excessValue = over.reduce((s, x) => s + x.excessValue, 0);
+  const totalStock = inventory.reduce((s, i) => s + i.stock, 0);
+  const valueByCategory = Array.from(new Set(inventory.map(i => i.category)))
+    .map(category => {
+      const rows = stockStatuses.filter(x => x.item.category === category);
+      return {
+        category,
+        value: rows.reduce((s, x) => s + x.value, 0),
+        excess: rows.reduce((s, x) => s + x.excessValue, 0)
+      };
+    })
+    .sort((a, b) => b.value - a.value);
+  const maxCategoryValue = Math.max(...valueByCategory.map(c => c.value));
   const openOrders = orders
     .filter(o => o.status === '未処理' || o.status === '処理中')
     .sort((a, b) => a.deliveryDate.localeCompare(b.deliveryDate));
   const lateOrders = openOrders.filter(isLate);
+  const upcomingOrders = openOrders.filter(o => !isLate(o));
 
   const term = searchTerm.toLowerCase();
   const filteredStatuses = stockStatuses.filter(s =>
@@ -174,7 +189,7 @@ function App() {
         <h1>在庫管理システム</h1>
         <div className="user-menu-container">
           <button className="user-button" onClick={() => setIsUserMenuOpen(v => !v)}>
-            橋真弥 ▾
+            橘真弥 ▾
           </button>
           {isUserMenuOpen && (
             <div className="user-menu">
@@ -207,36 +222,37 @@ function App() {
                   <span className="summary-label">納期遅れ</span>
                   <span className="summary-value">{lateOrders.length}<small>件</small></span>
                   <span className="summary-sub">
-                    入荷 {lateOrders.filter(o => o.type === '発注').length} 件 / 出荷 {lateOrders.filter(o => o.type === '受注').length} 件
+                    出荷 {lateOrders.filter(o => o.type === '受注').length} 件 / 入荷 {lateOrders.filter(o => o.type === '発注').length} 件
                   </span>
                 </button>
                 <button className="summary-item summary-purple" onClick={() => goInventory('over')}>
-                  <span className="summary-label">過剰在庫</span>
-                  <span className="summary-value">{yen(overValue)}</span>
-                  <span className="summary-sub">{over.length} 品目（{OVER_DAYS}日分を超える在庫）</span>
+                  <span className="summary-label">余分な在庫（過剰分）</span>
+                  <span className="summary-value">{yen(excessValue)}</span>
+                  <span className="summary-sub">在庫金額の {pct(excessValue, totalValue)}・{over.length} 品目</span>
                 </button>
                 <button className="summary-item summary-blue" onClick={() => goInventory('all', 'value')}>
                   <span className="summary-label">在庫金額（原価）</span>
                   <span className="summary-value">{yen(totalValue)}</span>
-                  <span className="summary-sub">{inventory.length} 品目</span>
+                  <span className="summary-sub">{inventory.length} 品目・{totalStock.toLocaleString()} 個</span>
                 </button>
               </div>
 
               <section className="panel panel-red">
                 <div className="section-head">
                   <h3>欠品・欠品しそうな品目</h3>
-                  <span className="note">残り日数 = 在庫 ÷ 直近3か月の1日あたり出庫量。{LEAD_DAYS}日を切ったら発注が必要</span>
+                  <span className="note">不足数 = 最低在庫か受注残の多いほう − 在庫 − 入荷予定</span>
                 </div>
                 <table className="table">
                   <thead>
                     <tr>
                       <th>判定</th>
+                      <th>品目コード</th>
                       <th>品名</th>
+                      <th>棚（保管場所）</th>
                       <th className="num">在庫</th>
+                      <th className="num">不足数</th>
                       <th className="num">残り日数</th>
-                      <th>欠品見込み</th>
                       <th className="num">入荷予定</th>
-                      <th className="num">受注残</th>
                       <th></th>
                     </tr>
                   </thead>
@@ -244,12 +260,13 @@ function App() {
                     {shortage.map(s => (
                       <tr key={s.item.id}>
                         <td><Pill label={s.judgement} /></td>
-                        <td className="wrap">{s.item.name}</td>
-                        <td className="num">{s.item.stock}</td>
-                        <td className={`num ${s.daysLeft < LEAD_DAYS ? 'minus strong' : ''}`}>{s.item.stock === 0 ? '0日' : formatDays(s.daysLeft)}</td>
-                        <td>{s.item.stock === 0 ? '欠品中' : shortDate(s.runOutDate)}</td>
+                        <td>{s.item.id}</td>
+                        <td className="wrap strong">{s.item.name}</td>
+                        <td>{s.item.location}</td>
+                        <td className="num">{s.item.stock.toLocaleString()}</td>
+                        <td className={`num ${s.shortageQty > 0 ? 'minus strong' : ''}`}>{s.shortageQty > 0 ? s.shortageQty.toLocaleString() : '—'}</td>
+                        <td className={`num ${s.daysLeft < LEAD_DAYS ? 'minus' : ''}`}>{s.item.stock === 0 ? '欠品中' : formatDays(s.daysLeft)}</td>
                         <td className="num">{s.incomingQty > 0 ? `${s.incomingQty}（${shortDate(s.incomingDate)}）` : '—'}</td>
-                        <td className={`num ${s.outgoingQty > s.item.stock ? 'minus' : ''}`}>{s.outgoingQty || '—'}</td>
                         <td className="actions">
                           {s.judgement !== '入荷待ち' && (
                             <button className="link" onClick={() => setActiveTab('orders')}>発注する</button>
@@ -258,7 +275,45 @@ function App() {
                       </tr>
                     ))}
                     {shortage.length === 0 && (
-                      <tr><td colSpan={8} className="empty">欠品しそうな品目はありません</td></tr>
+                      <tr><td colSpan={9} className="empty">欠品しそうな品目はありません</td></tr>
+                    )}
+                  </tbody>
+                </table>
+              </section>
+
+              <section className="panel panel-red">
+                <div className="section-head">
+                  <h3>納期遅れ</h3>
+                  <button className="link" onClick={() => setActiveTab('orders')}>受発注へ</button>
+                </div>
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>区分</th>
+                      <th>注文番号</th>
+                      <th>顧客・仕入先</th>
+                      <th>品目コード</th>
+                      <th>品名</th>
+                      <th className="num">数量</th>
+                      <th>納期</th>
+                      <th className="num">遅れ</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {lateOrders.map(o => (
+                      <tr key={o.id}>
+                        <td><Pill label={o.type === '受注' ? '出荷' : '入荷'} /></td>
+                        <td>{o.orderNumber}</td>
+                        <td className="wrap strong">{o.partner}</td>
+                        <td>{codeOf(o.itemName)}</td>
+                        <td className="wrap">{o.itemName}</td>
+                        <td className="num">{o.quantity.toLocaleString()}</td>
+                        <td>{o.deliveryDate}</td>
+                        <td className="num minus strong">{daysLate(o)}日</td>
+                      </tr>
+                    ))}
+                    {lateOrders.length === 0 && (
+                      <tr><td colSpan={8} className="empty">納期遅れはありません</td></tr>
                     )}
                   </tbody>
                 </table>
@@ -267,21 +322,31 @@ function App() {
               <div className="two-col">
                 <section className="panel">
                   <div className="section-head">
-                    <h3>入荷・出荷の予定</h3>
-                    <button className="link" onClick={() => setActiveTab('orders')}>受発注へ</button>
+                    <h3>在庫金額の内訳</h3>
+                    <span className="note">合計 {yen(totalValue)}</span>
+                  </div>
+                  <div className="stack">
+                    <div className="stack-seg stack-blue" style={{ width: pct(totalValue - excessValue, totalValue) }} />
+                    <div className="stack-seg stack-purple" style={{ width: pct(excessValue, totalValue) }} />
+                  </div>
+                  <div className="stack-legend">
+                    <span><i className="stack-blue" />必要な在庫 {yen(totalValue - excessValue)}（{pct(totalValue - excessValue, totalValue)}）</span>
+                    <span><i className="stack-purple" />余分な在庫 {yen(excessValue)}（{pct(excessValue, totalValue)}）</span>
                   </div>
                   <table className="table">
                     <thead>
-                      <tr><th>納期</th><th>区分</th><th>品名</th><th className="num">数量</th><th></th></tr>
+                      <tr><th>区分</th><th className="num">在庫金額</th><th className="num">構成比</th><th className="num">うち余分</th></tr>
                     </thead>
                     <tbody>
-                      {openOrders.map(o => (
-                        <tr key={o.id}>
-                          <td className={isLate(o) ? 'minus strong' : ''}>{shortDate(o.deliveryDate)}</td>
-                          <td><Pill label={o.type === '発注' ? '入荷' : '出荷'} /></td>
-                          <td className="wrap">{o.itemName}</td>
-                          <td className="num">{o.quantity.toLocaleString()}</td>
-                          <td>{isLate(o) && <Pill label="遅れ" />}</td>
+                      {valueByCategory.map(c => (
+                        <tr key={c.category}>
+                          <td>{c.category}</td>
+                          <td className="num">{yen(c.value)}</td>
+                          <td className="num">
+                            <span className="meter"><span style={{ width: pct(c.value, maxCategoryValue) }} /></span>
+                            {pct(c.value, totalValue)}
+                          </td>
+                          <td className={`num ${c.excess > 0 ? 'excess' : ''}`}>{c.excess > 0 ? yen(c.excess) : '—'}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -290,29 +355,64 @@ function App() {
 
                 <section className="panel">
                   <div className="section-head">
-                    <h3>動きの少ない在庫</h3>
-                    <button className="link" onClick={() => goInventory('over')}>在庫一覧へ</button>
+                    <h3>過剰在庫</h3>
+                    <span className="note">{OVER_DAYS}日分を超える分を「余分」としています</span>
                   </div>
                   <table className="table">
                     <thead>
-                      <tr><th>品名</th><th className="num">在庫</th><th className="num">在庫金額</th><th className="num">何日分</th></tr>
+                      <tr>
+                        <th>品目コード</th>
+                        <th>品名</th>
+                        <th className="num">在庫</th>
+                        <th className="num">月の出庫</th>
+                        <th className="num">何か月分</th>
+                        <th className="num">余分な数</th>
+                        <th className="num">余分な金額</th>
+                      </tr>
                     </thead>
                     <tbody>
                       {over.map(s => (
                         <tr key={s.item.id}>
-                          <td className="wrap">{s.item.name}</td>
-                          <td className="num">{s.item.stock}</td>
-                          <td className="num">{yen(s.value)}</td>
-                          <td className="num">{formatDays(s.daysLeft)}</td>
+                          <td>{s.item.id}</td>
+                          <td className="wrap strong">{s.item.name}</td>
+                          <td className="num">{s.item.stock.toLocaleString()}</td>
+                          <td className="num">{Math.round(s.dailyUsage * 30).toLocaleString()}</td>
+                          <td className="num">{(s.daysLeft / 30).toFixed(1)}か月</td>
+                          <td className="num">{s.excessQty.toLocaleString()}</td>
+                          <td className="num excess strong">{yen(s.excessValue)}</td>
                         </tr>
                       ))}
                       {over.length === 0 && (
-                        <tr><td colSpan={4} className="empty">ありません</td></tr>
+                        <tr><td colSpan={7} className="empty">過剰在庫はありません</td></tr>
                       )}
                     </tbody>
                   </table>
                 </section>
               </div>
+
+              <section className="panel">
+                <div className="section-head">
+                  <h3>今後の入荷・出荷の予定</h3>
+                  <button className="link" onClick={() => setActiveTab('orders')}>受発注へ</button>
+                </div>
+                <table className="table">
+                  <thead>
+                    <tr><th>納期</th><th>区分</th><th>注文番号</th><th>顧客・仕入先</th><th>品名</th><th className="num">数量</th></tr>
+                  </thead>
+                  <tbody>
+                    {upcomingOrders.map(o => (
+                      <tr key={o.id}>
+                        <td>{o.deliveryDate}</td>
+                        <td><Pill label={o.type === '発注' ? '入荷' : '出荷'} /></td>
+                        <td>{o.orderNumber}</td>
+                        <td className="wrap">{o.partner}</td>
+                        <td className="wrap">{o.itemName}</td>
+                        <td className="num">{o.quantity.toLocaleString()}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </section>
             </div>
           )}
 

@@ -316,6 +316,64 @@ textarea:focus {
   color: var(--muted);
 }
 
+/* 在庫金額の内訳 */
+.stack {
+  display: flex;
+  height: 14px;
+  border-radius: 7px;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.stack-seg {
+  height: 100%;
+}
+
+.stack-blue { background: var(--accent); }
+.stack-purple { background: #8a6fd0; }
+
+.stack-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 6px 0 10px;
+  font-size: 12px;
+}
+
+.stack-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  margin-right: 4px;
+  vertical-align: -1px;
+}
+
+.meter {
+  display: inline-block;
+  width: 60px;
+  height: 6px;
+  margin-right: 8px;
+  vertical-align: middle;
+  background: var(--bg);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.meter span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.table .excess {
+  color: #5b3a9c;
+}
+
+.page section.panel {
+  margin-bottom: 20px;
+}
+
 /* ホームの区画 */
 .panel .section-head {
   margin-bottom: 8px;
