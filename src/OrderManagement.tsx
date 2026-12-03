@@ -3,7 +3,7 @@ import { trackEvent } from './analytics';
 import Pill from './Pill';
 import { orders as initialOrders, Order, OrderType, OrderStatus, BASE_DATE, isLate } from './data';
 
-interface OrderForm {
+export interface OrderForm {
   type: OrderType;
   itemName: string;
   quantity: string;
@@ -27,14 +27,34 @@ const emptyForm = (): OrderForm => ({
   notes: ''
 });
 
-export default function OrderManagement() {
+// ホームなどから「この内容でフォームを開く」指示
+export type OrderIntent =
+  | { kind: 'new'; draft: Partial<OrderForm> }
+  | { kind: 'edit'; orderId: string };
+
+const toForm = (order: Order): OrderForm => ({
+  type: order.type,
+  itemName: order.itemName,
+  quantity: String(order.quantity),
+  unitPrice: String(order.unitPrice),
+  partner: order.partner,
+  orderDate: order.orderDate,
+  deliveryDate: order.deliveryDate,
+  status: order.status,
+  notes: order.notes
+});
+
+export default function OrderManagement({ intent }: { intent?: OrderIntent | null }) {
+  const intentOrder = intent?.kind === 'edit' ? initialOrders.find(o => o.id === intent.orderId) || null : null;
   const [filterType, setFilterType] = useState<'all' | OrderType>('all');
   const [filterStatus, setFilterStatus] = useState<'all' | OrderStatus>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [orders, setOrders] = useState<Order[]>(initialOrders);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingOrder, setEditingOrder] = useState<Order | null>(null);
-  const [formData, setFormData] = useState<OrderForm>(emptyForm());
+  const [isModalOpen, setIsModalOpen] = useState(!!intent);
+  const [editingOrder, setEditingOrder] = useState<Order | null>(intentOrder);
+  const [formData, setFormData] = useState<OrderForm>(() =>
+    intentOrder ? toForm(intentOrder) : { ...emptyForm(), ...(intent?.kind === 'new' ? intent.draft : {}) }
+  );
 
   const term = searchTerm.toLowerCase();
   const filteredOrders = orders.filter(order =>
@@ -45,17 +65,7 @@ export default function OrderManagement() {
 
   const handleOpenModal = (order?: Order) => {
     setEditingOrder(order || null);
-    setFormData(order ? {
-      type: order.type,
-      itemName: order.itemName,
-      quantity: String(order.quantity),
-      unitPrice: String(order.unitPrice),
-      partner: order.partner,
-      orderDate: order.orderDate,
-      deliveryDate: order.deliveryDate,
-      status: order.status,
-      notes: order.notes
-    } : emptyForm());
+    setFormData(order ? toForm(order) : emptyForm());
     setIsModalOpen(true);
   };
 

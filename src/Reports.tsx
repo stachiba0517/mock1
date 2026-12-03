@@ -175,7 +175,6 @@ export default function Reports() {
           </tfoot>
         </table>
       </div>
-      <p className="note">元データ {records.length} 件（月×品目×入出庫の明細）</p>
     </div>
   );
 }

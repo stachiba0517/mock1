@@ -2,13 +2,13 @@ import React, { useEffect, useState } from 'react';
 import './App.css';
 import Menu, { ActiveTab, menuItems } from './Menu';
 import { trackEvent, trackPage } from './analytics';
-import OrderManagement from './OrderManagement';
+import OrderManagement, { OrderIntent } from './OrderManagement';
 import Reports from './Reports';
 import Pill from './Pill';
 import {
-  BASE_DATE, LEAD_DAYS, OVER_DAYS,
+  BASE_DATE, LEAD_DAYS,
   inventory, transactions, orders, stockStatuses,
-  formatDays, isLate, daysLate, InventoryItem, StockStatus
+  formatDays, isLate, daysLate, addDays, InventoryItem, StockStatus
 } from './data';
 
 type InventoryViewMode = 'quantity' | 'value';
@@ -17,6 +17,10 @@ type JudgementFilter = 'all' | 'shortage' | 'over';
 const yen = (n: number) => `¥${n.toLocaleString()}`;
 const pct = (part: number, whole: number) => `${whole > 0 ? ((part / whole) * 100).toFixed(1) : '0.0'}%`;
 const codeOf = (name: string) => inventory.find(i => i.name === name)?.id || '—';
+// 発注数の目安：不足数＋1か月分の出庫量（10単位で切り上げ）
+const suggestedOrderQty = (s: StockStatus) => Math.max(10, Math.ceil((s.shortageQty + s.dailyUsage * 30) / 10) * 10);
+const lastSupplier = (itemName: string) =>
+  orders.filter(o => o.type === '発注' && o.itemName === itemName).sort((a, b) => b.orderDate.localeCompare(a.orderDate))[0]?.partner || '';
 const shortDate = (d: string | null) => (d ? d.slice(5).replace('-', '/') : '—');
 
 const isShortage = (s: StockStatus) => s.judgement === '欠品' || s.judgement === '要発注' || s.judgement === '入荷待ち';
@@ -125,6 +129,29 @@ function App() {
   const [editingItem, setEditingItem] = useState<InventoryItem | null>(null);
   const [inventoryViewMode, setInventoryViewMode] = useState<InventoryViewMode>('quantity');
   const [selectedYearMonth, setSelectedYearMonth] = useState('2025-01');
+  const [orderIntent, setOrderIntent] = useState<OrderIntent | null>(null);
+
+  const navigate = (tab: ActiveTab) => {
+    setOrderIntent(null);
+    setActiveTab(tab);
+  };
+
+  const openOrder = (intent: OrderIntent) => {
+    setOrderIntent(intent);
+    setActiveTab('orders');
+  };
+
+  const startPurchase = (s: StockStatus) => openOrder({
+    kind: 'new',
+    draft: {
+      type: '発注',
+      itemName: s.item.name,
+      quantity: String(suggestedOrderQty(s)),
+      unitPrice: String(s.item.costPrice),
+      partner: lastSupplier(s.item.name),
+      deliveryDate: addDays(BASE_DATE, LEAD_DAYS)
+    }
+  });
 
   useEffect(() => {
     const title = activeTab === 'inventory-input' ? '在庫登録・編集' : menuItems.find(m => m.id === activeTab)?.label || activeTab;
@@ -202,7 +229,7 @@ function App() {
       </header>
 
       <div className="body">
-        <Menu activeTab={activeTab} setActiveTab={setActiveTab} />
+        <Menu activeTab={activeTab} setActiveTab={navigate} />
 
         <main className="main">
           {activeTab === 'dashboard' && (
@@ -218,7 +245,7 @@ function App() {
                   <span className="summary-value">{needAction.length}<small>品目</small></span>
                   <span className="summary-sub">ほかに入荷待ち {shortage.length - needAction.length} 品目</span>
                 </button>
-                <button className={`summary-item ${lateOrders.length > 0 ? 'summary-red' : 'summary-green'}`} onClick={() => setActiveTab('orders')}>
+                <button className={`summary-item ${lateOrders.length > 0 ? 'summary-red' : 'summary-green'}`} onClick={() => navigate('orders')}>
                   <span className="summary-label">納期遅れ</span>
                   <span className="summary-value">{lateOrders.length}<small>件</small></span>
                   <span className="summary-sub">
@@ -240,7 +267,6 @@ function App() {
               <section className="panel panel-red">
                 <div className="section-head">
                   <h3>欠品・欠品しそうな品目</h3>
-                  <span className="note">不足数 = 最低在庫か受注残の多いほう − 在庫 − 入荷予定</span>
                 </div>
                 <table className="table">
                   <thead>
@@ -269,7 +295,7 @@ function App() {
                         <td className="num">{s.incomingQty > 0 ? `${s.incomingQty}（${shortDate(s.incomingDate)}）` : '—'}</td>
                         <td className="actions">
                           {s.judgement !== '入荷待ち' && (
-                            <button className="link" onClick={() => setActiveTab('orders')}>発注する</button>
+                            <button className="link" onClick={() => startPurchase(s)}>発注する（{suggestedOrderQty(s).toLocaleString()}）</button>
                           )}
                         </td>
                       </tr>
@@ -284,7 +310,7 @@ function App() {
               <section className="panel panel-red">
                 <div className="section-head">
                   <h3>納期遅れ</h3>
-                  <button className="link" onClick={() => setActiveTab('orders')}>受発注へ</button>
+                  <button className="link" onClick={() => navigate('orders')}>受発注へ</button>
                 </div>
                 <table className="table">
                   <thead>
@@ -297,6 +323,7 @@ function App() {
                       <th className="num">数量</th>
                       <th>納期</th>
                       <th className="num">遅れ</th>
+                      <th></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -310,10 +337,11 @@ function App() {
                         <td className="num">{o.quantity.toLocaleString()}</td>
                         <td>{o.deliveryDate}</td>
                         <td className="num minus strong">{daysLate(o)}日</td>
+                        <td className="actions"><button className="link" onClick={() => openOrder({ kind: 'edit', orderId: o.id })}>開く</button></td>
                       </tr>
                     ))}
                     {lateOrders.length === 0 && (
-                      <tr><td colSpan={8} className="empty">納期遅れはありません</td></tr>
+                      <tr><td colSpan={9} className="empty">納期遅れはありません</td></tr>
                     )}
                   </tbody>
                 </table>
@@ -323,7 +351,6 @@ function App() {
                 <section className="panel">
                   <div className="section-head">
                     <h3>在庫金額の内訳</h3>
-                    <span className="note">合計 {yen(totalValue)}</span>
                   </div>
                   <div className="stack">
                     <div className="stack-seg stack-blue" style={{ width: pct(totalValue - excessValue, totalValue) }} />
@@ -356,7 +383,6 @@ function App() {
                 <section className="panel">
                   <div className="section-head">
                     <h3>過剰在庫</h3>
-                    <span className="note">{OVER_DAYS}日分を超える分を「余分」としています</span>
                   </div>
                   <table className="table">
                     <thead>
@@ -393,7 +419,7 @@ function App() {
               <section className="panel">
                 <div className="section-head">
                   <h3>今後の入荷・出荷の予定</h3>
-                  <button className="link" onClick={() => setActiveTab('orders')}>受発注へ</button>
+                  <button className="link" onClick={() => navigate('orders')}>受発注へ</button>
                 </div>
                 <table className="table">
                   <thead>
@@ -584,7 +610,7 @@ function App() {
             />
           )}
 
-          {activeTab === 'orders' && <OrderManagement />}
+          {activeTab === 'orders' && <OrderManagement key={JSON.stringify(orderIntent)} intent={orderIntent} />}
 
           {activeTab === 'receiving' && (
             <MovementForm key="receiving" kind="入荷" onCancel={() => setActiveTab('dashboard')} />
