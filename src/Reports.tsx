@@ -1,160 +1,229 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 
-type ReportType = 'category' | 'abc' | 'monthly';
-
-const categoryData = [
-  { name: '原材料', items: 68, cost: 816000, value: 1020000, current: 68, optimal: 75 },
-  { name: '部品', items: 42, cost: 252000, value: 336000, current: 42, optimal: 50 },
-  { name: '完成品', items: 23, cost: 149500, value: 195500, current: 23, optimal: 30 },
-  { name: '工具', items: 8, cost: 76000, value: 96000, current: 8, optimal: 10 },
-  { name: '消耗品', items: 6, cost: 15000, value: 19200, current: 6, optimal: 8 }
-];
-
-const abcData = [
-  { rank: 'A', items: 23, itemShare: 15.6, value: 1715000, cumulative: 70.1 },
-  { rank: 'B', items: 47, itemShare: 32.0, value: 588000, cumulative: 94.1 },
-  { rank: 'C', items: 77, itemShare: 52.4, value: 147000, cumulative: 100 }
-];
-
-const monthlyData = [
-  { month: '2024-07', totalValue: 2280000, totalItems: 142, lowStock: 8, outOfStock: 2, turnover: 2.7 },
-  { month: '2024-08', totalValue: 2350000, totalItems: 145, lowStock: 10, outOfStock: 1, turnover: 3.1 },
-  { month: '2024-09', totalValue: 2420000, totalItems: 148, lowStock: 11, outOfStock: 3, turnover: 3.4 },
-  { month: '2024-10', totalValue: 2390000, totalItems: 146, lowStock: 9, outOfStock: 2, turnover: 2.9 },
-  { month: '2024-11', totalValue: 2410000, totalItems: 147, lowStock: 12, outOfStock: 3, turnover: 3.2 },
-  { month: '2024-12', totalValue: 2450000, totalItems: 147, lowStock: 12, outOfStock: 3, turnover: 2.8 }
-];
-
-const yen = (n: number) => `¥${n.toLocaleString()}`;
-const pct = (n: number) => `${n.toFixed(1)}%`;
-
-function Bar({ ratio }: { ratio: number }) {
-  return (
-    <div className="bar">
-      <div className="bar-fill" style={{ width: `${Math.min(ratio, 1) * 100}%` }} />
-    </div>
-  );
+// 明細データ（ピボットの元データ）
+interface Fact {
+  month: string;
+  category: string;
+  item: string;
+  warehouse: string;
+  type: string;
+  quantity: number;
+  amount: number;
 }
 
-export default function Reports() {
-  const [reportType, setReportType] = useState<ReportType>('category');
+const items = [
+  { name: 'スチール板材 5mm', category: '原材料', warehouse: '第1倉庫', price: 15000, base: 20 },
+  { name: 'ボルト M8x50', category: '部品', warehouse: '第2倉庫', price: 80, base: 150 },
+  { name: 'アルミニウム角材', category: '原材料', warehouse: '第1倉庫', price: 2500, base: 15 },
+  { name: '電動ドリル替刃', category: '工具', warehouse: '第3倉庫', price: 1200, base: 10 },
+  { name: '完成品 モーターケース', category: '完成品', warehouse: '完成品倉庫', price: 8500, base: 25 },
+  { name: '切削油 20L', category: '消耗品', warehouse: '化学品倉庫', price: 3200, base: 8 }
+];
 
-  const totalCost = categoryData.reduce((s, c) => s + c.cost, 0);
-  const totalValue = categoryData.reduce((s, c) => s + c.value, 0);
-  const maxMonthlyValue = Math.max(...monthlyData.map(m => m.totalValue));
+const months = ['2024-07', '2024-08', '2024-09', '2024-10', '2024-11', '2024-12', '2025-01'];
+
+function buildRecords(): Fact[] {
+  let seed = 42;
+  const rand = () => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return seed / 2147483648;
+  };
+  const records: Fact[] = [];
+  for (const month of months) {
+    for (const it of items) {
+      for (const type of ['入庫', '出庫']) {
+        const count = 1 + Math.floor(rand() * 3);
+        for (let i = 0; i < count; i++) {
+          const quantity = Math.max(1, Math.round(it.base * (0.5 + rand())));
+          records.push({
+            month,
+            category: it.category,
+            item: it.name,
+            warehouse: it.warehouse,
+            type,
+            quantity,
+            amount: quantity * it.price
+          });
+        }
+      }
+    }
+  }
+  return records;
+}
+
+const records = buildRecords();
+
+type Dimension = 'month' | 'category' | 'item' | 'warehouse' | 'type';
+type Measure = 'quantity' | 'amount' | 'count';
+
+const dimensionLabels: { [key in Dimension]: string } = {
+  month: '年月',
+  category: '区分',
+  item: '品目',
+  warehouse: '倉庫',
+  type: '入出庫'
+};
+
+const measureLabels: { [key in Measure]: string } = {
+  amount: '金額',
+  quantity: '数量',
+  count: '件数'
+};
+
+const TOTAL = '合計';
+
+export default function Reports() {
+  const [rowDim, setRowDim] = useState<Dimension>('category');
+  const [colDim, setColDim] = useState<Dimension | ''>('month');
+  const [measure, setMeasure] = useState<Measure>('amount');
+  const [typeFilter, setTypeFilter] = useState<'all' | '入庫' | '出庫'>('all');
+  const [fromMonth, setFromMonth] = useState(months[0]);
+  const [toMonth, setToMonth] = useState(months[months.length - 1]);
+
+  const pivot = useMemo(() => {
+    const rows = records.filter(r =>
+      (typeFilter === 'all' || r.type === typeFilter) &&
+      r.month >= fromMonth && r.month <= toMonth
+    );
+
+    const value = (r: Fact) => (measure === 'count' ? 1 : r[measure]);
+    const cells = new Map<string, number>();
+    const add = (key: string, v: number) => cells.set(key, (cells.get(key) || 0) + v);
+    const rowKeys = new Set<string>();
+    const colKeys = new Set<string>();
+
+    for (const r of rows) {
+      const rk = r[rowDim];
+      const ck = colDim ? r[colDim] : TOTAL;
+      const v = value(r);
+      rowKeys.add(rk);
+      colKeys.add(ck);
+      add(`${rk}\t${ck}`, v);
+      add(`${rk}\t${TOTAL}`, v);
+      add(`${TOTAL}\t${ck}`, v);
+      add(`${TOTAL}\t${TOTAL}`, v);
+    }
+
+    const sortKeys = (keys: Set<string>) => Array.from(keys).sort((a, b) => a.localeCompare(b, 'ja'));
+    return {
+      rowKeys: sortKeys(rowKeys),
+      colKeys: colDim ? sortKeys(colKeys) : [],
+      get: (rk: string, ck: string) => cells.get(`${rk}\t${ck}`)
+    };
+  }, [rowDim, colDim, measure, typeFilter, fromMonth, toMonth]);
+
+  const format = (v: number | undefined) => {
+    if (v === undefined) return '';
+    return measure === 'amount' ? `¥${v.toLocaleString()}` : v.toLocaleString();
+  };
+
+  const headers = [dimensionLabels[rowDim], ...pivot.colKeys, TOTAL];
+  const bodyRows = [...pivot.rowKeys, TOTAL].map(rk => [
+    rk,
+    ...pivot.colKeys.map(ck => pivot.get(rk, ck)),
+    pivot.get(rk, TOTAL)
+  ] as [string, ...(number | undefined)[]]);
+
+  const exportCsv = () => {
+    const escape = (s: string) => `"${s.replace(/"/g, '""')}"`;
+    const lines = [
+      headers.map(escape).join(','),
+      ...bodyRows.map(([label, ...vals]) => [escape(label), ...vals.map(v => v ?? '')].join(','))
+    ];
+    const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `集計_${measureLabels[measure]}_${fromMonth}_${toMonth}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+
+  const dimOptions = (Object.keys(dimensionLabels) as Dimension[]).map(d => (
+    <option key={d} value={d}>{dimensionLabels[d]}</option>
+  ));
 
   return (
     <div className="page">
       <div className="page-head">
         <h2>集計</h2>
-        <div className="toolbar">
-          <div className="segmented">
-            <button className={reportType === 'category' ? 'active' : ''} onClick={() => setReportType('category')}>区分別</button>
-            <button className={reportType === 'abc' ? 'active' : ''} onClick={() => setReportType('abc')}>ABC分析</button>
-            <button className={reportType === 'monthly' ? 'active' : ''} onClick={() => setReportType('monthly')}>月次推移</button>
-          </div>
-          <button>CSV出力</button>
-        </div>
+        <button onClick={exportCsv}>CSV出力</button>
       </div>
 
-      {reportType === 'category' && (
-        <table className="table">
+      <div className="pivot-controls">
+        <label>行
+          <select value={rowDim} onChange={(e) => {
+            const d = e.target.value as Dimension;
+            setRowDim(d);
+            if (d === colDim) setColDim('');
+          }}>
+            {dimOptions}
+          </select>
+        </label>
+        <label>列
+          <select value={colDim} onChange={(e) => setColDim(e.target.value as Dimension | '')}>
+            <option value="">（なし）</option>
+            {(Object.keys(dimensionLabels) as Dimension[]).filter(d => d !== rowDim).map(d => (
+              <option key={d} value={d}>{dimensionLabels[d]}</option>
+            ))}
+          </select>
+        </label>
+        <label>値
+          <select value={measure} onChange={(e) => setMeasure(e.target.value as Measure)}>
+            {(Object.keys(measureLabels) as Measure[]).map(m => (
+              <option key={m} value={m}>{measureLabels[m]}</option>
+            ))}
+          </select>
+        </label>
+        <label>入出庫
+          <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as 'all' | '入庫' | '出庫')}>
+            <option value="all">すべて</option>
+            <option value="入庫">入庫</option>
+            <option value="出庫">出庫</option>
+          </select>
+        </label>
+        <label>期間
+          <span className="range">
+            <select value={fromMonth} onChange={(e) => setFromMonth(e.target.value)}>
+              {months.filter(m => m <= toMonth).map(m => <option key={m} value={m}>{m}</option>)}
+            </select>
+            〜
+            <select value={toMonth} onChange={(e) => setToMonth(e.target.value)}>
+              {months.filter(m => m >= fromMonth).map(m => <option key={m} value={m}>{m}</option>)}
+            </select>
+          </span>
+        </label>
+      </div>
+
+      <div className="table-scroll">
+        <table className="table pivot">
           <thead>
             <tr>
-              <th>区分</th>
-              <th className="num">品目数</th>
-              <th className="num">在庫原価</th>
-              <th className="num">在庫売価</th>
-              <th className="num">粗利率</th>
-              <th className="num">充足率</th>
-              <th>原価構成比</th>
+              {headers.map((h, i) => (
+                <th key={h} className={i === 0 ? '' : 'num'}>{h}</th>
+              ))}
             </tr>
           </thead>
           <tbody>
-            {categoryData.map(c => (
-              <tr key={c.name}>
-                <td>{c.name}</td>
-                <td className="num">{c.items}</td>
-                <td className="num">{yen(c.cost)}</td>
-                <td className="num">{yen(c.value)}</td>
-                <td className="num">{pct((1 - c.cost / c.value) * 100)}</td>
-                <td className="num">{pct((c.current / c.optimal) * 100)}</td>
-                <td><Bar ratio={c.cost / totalCost} /></td>
+            {bodyRows.slice(0, -1).map(([label, ...vals]) => (
+              <tr key={label}>
+                <th>{label}</th>
+                {vals.map((v, i) => (
+                  <td key={i} className={`num ${i === vals.length - 1 ? 'total' : ''}`}>{format(v)}</td>
+                ))}
               </tr>
             ))}
           </tbody>
           <tfoot>
-            <tr>
-              <td>合計</td>
-              <td className="num">{categoryData.reduce((s, c) => s + c.items, 0)}</td>
-              <td className="num">{yen(totalCost)}</td>
-              <td className="num">{yen(totalValue)}</td>
-              <td className="num">{pct((1 - totalCost / totalValue) * 100)}</td>
-              <td></td>
-              <td></td>
-            </tr>
-          </tfoot>
-        </table>
-      )}
-
-      {reportType === 'abc' && (
-        <>
-          <table className="table">
-            <thead>
-              <tr>
-                <th>ランク</th>
-                <th className="num">品目数</th>
-                <th className="num">品目構成比</th>
-                <th className="num">在庫金額</th>
-                <th className="num">累積構成比</th>
-                <th>累積</th>
-              </tr>
-            </thead>
-            <tbody>
-              {abcData.map(r => (
-                <tr key={r.rank}>
-                  <td>{r.rank}</td>
-                  <td className="num">{r.items}</td>
-                  <td className="num">{pct(r.itemShare)}</td>
-                  <td className="num">{yen(r.value)}</td>
-                  <td className="num">{pct(r.cumulative)}</td>
-                  <td><Bar ratio={r.cumulative / 100} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="note">累積構成比 〜70%：A、〜95%：B、それ以降：C</p>
-        </>
-      )}
-
-      {reportType === 'monthly' && (
-        <table className="table">
-          <thead>
-            <tr>
-              <th>年月</th>
-              <th className="num">在庫金額</th>
-              <th></th>
-              <th className="num">品目数</th>
-              <th className="num">不足</th>
-              <th className="num">欠品</th>
-              <th className="num">回転率</th>
-            </tr>
-          </thead>
-          <tbody>
-            {monthlyData.map(m => (
-              <tr key={m.month}>
-                <td>{m.month}</td>
-                <td className="num">{yen(m.totalValue)}</td>
-                <td><Bar ratio={m.totalValue / maxMonthlyValue} /></td>
-                <td className="num">{m.totalItems}</td>
-                <td className="num">{m.lowStock}</td>
-                <td className="num">{m.outOfStock}</td>
-                <td className={`num ${m.turnover < 3 ? 'minus' : ''}`}>{m.turnover.toFixed(1)}</td>
+            {bodyRows.slice(-1).map(([label, ...vals]) => (
+              <tr key={label}>
+                <td>{label}</td>
+                {vals.map((v, i) => <td key={i} className="num">{format(v)}</td>)}
               </tr>
             ))}
-          </tbody>
+          </tfoot>
         </table>
-      )}
+      </div>
+      <p className="note">元データ {records.length} 件（月×品目×入出庫の明細）</p>
     </div>
   );
 }

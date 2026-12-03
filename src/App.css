@@ -347,15 +347,46 @@ textarea:focus {
   color: var(--danger);
 }
 
-.bar {
-  width: 120px;
-  height: 8px;
-  background: var(--bg);
+/* ピボット */
+.pivot-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  background: #fff;
+  border: 1px solid var(--border);
 }
 
-.bar-fill {
-  height: 100%;
-  background: var(--accent);
+.pivot-controls label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.pivot-controls .range {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text);
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.table.pivot tbody th {
+  background: #fff;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: normal;
+}
+
+.table.pivot .total {
+  font-weight: 600;
+  background: var(--bg);
 }
 
 /* フォーム */
