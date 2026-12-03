@@ -4,6 +4,7 @@ import Menu, { ActiveTab, menuItems } from './Menu';
 import { trackEvent, trackPage } from './analytics';
 import OrderManagement from './OrderManagement';
 import Reports from './Reports';
+import Pill from './Pill';
 
 // モックデータ
 const mockInventoryData = [
@@ -43,7 +44,7 @@ const statusLabel: Record<string, string> = { normal: '', low: '不足', out: '�
 
 function StockStatus({ status }: { status: string }) {
   if (status === 'normal') return null;
-  return <span className={`tag tag-${status}`}>{statusLabel[status]}</span>;
+  return <Pill label={statusLabel[status]} />;
 }
 
 function MovementForm({ kind, onCancel }: { kind: '入荷' | '出荷'; onCancel: () => void }) {
@@ -210,15 +211,15 @@ function App() {
               <h2>ホーム</h2>
 
               <div className="summary">
-                <button className="summary-item" onClick={() => goInventory('quantity')}>
+                <button className="summary-item summary-blue" onClick={() => goInventory('quantity')}>
                   <span className="summary-label">総在庫数</span>
                   <span className="summary-value">{totalStock.toLocaleString()}</span>
                 </button>
-                <button className="summary-item" onClick={() => goInventory('value')}>
+                <button className="summary-item summary-green" onClick={() => goInventory('value')}>
                   <span className="summary-label">在庫金額（売価）</span>
                   <span className="summary-value">{yen(totalValue)}</span>
                 </button>
-                <button className="summary-item" onClick={() => goInventory('quantity')}>
+                <button className={`summary-item ${shortageItems.length > 0 ? 'summary-orange' : 'summary-green'}`} onClick={() => goInventory('quantity')}>
                   <span className="summary-label">要補充品目</span>
                   <span className="summary-value">{shortageItems.length}</span>
                 </button>
@@ -258,7 +259,7 @@ function App() {
                       {mockTransactionData.slice(0, 5).map(t => (
                         <tr key={t.id}>
                           <td>{t.date.slice(5)}</td>
-                          <td>{t.type}</td>
+                          <td><Pill label={t.type} /></td>
                           <td>{t.itemName}</td>
                           <td className="num">{t.quantity > 0 ? '+' : ''}{t.quantity}</td>
                         </tr>
@@ -280,9 +281,9 @@ function App() {
                       {mockOrdersData.map(o => (
                         <tr key={o.id}>
                           <td>{o.deliveryDate.slice(5)}</td>
-                          <td>{o.type}</td>
+                          <td><Pill label={o.type} /></td>
                           <td>{o.itemName}</td>
-                          <td>{o.status}</td>
+                          <td><Pill label={o.status} /></td>
                         </tr>
                       ))}
                     </tbody>
@@ -414,7 +415,7 @@ function App() {
                   {filteredTransactions.map(t => (
                     <tr key={t.id}>
                       <td>{t.date} {t.time}</td>
-                      <td>{t.type}</td>
+                      <td><Pill label={t.type} /></td>
                       <td>{t.itemId}</td>
                       <td className="wrap">{t.itemName}</td>
                       <td className={`num ${t.quantity < 0 ? 'minus' : ''}`}>{t.quantity > 0 ? '+' : ''}{t.quantity}</td>

@@ -1,13 +1,16 @@
 /* 在庫管理システム */
 
 :root {
-  --text: #222;
-  --muted: #666;
-  --border: #d9d9d9;
-  --bg: #f5f5f5;
-  --accent: #1f4e79;
-  --danger: #b00020;
-  --warn: #8a5a00;
+  --text: #1f2937;
+  --muted: #6b7280;
+  --border: #dde3ea;
+  --bg: #f3f5f8;
+  --accent: #2563a8;
+  --accent-soft: #e8f0fa;
+  --accent-text: #1e4f86;
+  --danger: #c0392b;
+  --warn: #b45309;
+  --radius: 6px;
 }
 
 .app {
@@ -24,8 +27,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #fff;
-  border-bottom: 1px solid var(--border);
+  background: var(--accent);
+  color: #fff;
 }
 
 .header h1 {
@@ -41,6 +44,11 @@
 .user-button {
   border: none;
   background: none;
+  color: #fff;
+}
+
+.user-button:hover {
+  background: rgba(255, 255, 255, 0.15);
 }
 
 .user-menu {
@@ -49,8 +57,11 @@
   top: 100%;
   z-index: 10;
   min-width: 160px;
+  margin-top: 4px;
   background: #fff;
   border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
   display: flex;
   flex-direction: column;
 }
@@ -99,9 +110,9 @@
 
 .sidebar button.active {
   border-left-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 600;
-  background: var(--bg);
+  background: var(--accent-soft);
 }
 
 .main {
@@ -185,7 +196,7 @@ button {
   padding: 5px 12px;
   background: #fff;
   border: 1px solid var(--border);
-  border-radius: 3px;
+  border-radius: 4px;
   cursor: pointer;
 }
 
@@ -223,7 +234,7 @@ select,
 textarea {
   padding: 5px 8px;
   border: 1px solid var(--border);
-  border-radius: 3px;
+  border-radius: 4px;
   background: #fff;
 }
 
@@ -247,11 +258,11 @@ textarea:focus {
 }
 
 .segmented button:first-child {
-  border-radius: 3px 0 0 3px;
+  border-radius: 4px 0 0 4px;
 }
 
 .segmented button:last-child {
-  border-radius: 0 3px 3px 0;
+  border-radius: 0 4px 4px 0;
 }
 
 .segmented button.active {
@@ -274,7 +285,21 @@ textarea:focus {
   align-items: flex-start;
   padding: 12px 16px;
   text-align: left;
+  border-radius: var(--radius);
+  border-top: 3px solid var(--accent);
 }
+
+.summary-item:hover {
+  background: #fff;
+  border-color: var(--accent);
+}
+
+.summary-blue { border-top-color: var(--accent); }
+.summary-blue .summary-value { color: var(--accent-text); }
+.summary-green { border-top-color: #1f8a5b; }
+.summary-green .summary-value { color: #176b46; }
+.summary-orange { border-top-color: var(--warn); }
+.summary-orange .summary-value { color: var(--warn); }
 
 .summary-label {
   font-size: 12px;
@@ -292,6 +317,10 @@ textarea:focus {
   border-collapse: collapse;
   background: #fff;
   border: 1px solid var(--border);
+  border-radius: var(--radius);
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
 }
 
 .table th,
@@ -312,19 +341,26 @@ textarea:focus {
 }
 
 .table th {
-  background: var(--bg);
+  background: var(--accent-soft);
   font-weight: 600;
   font-size: 12px;
-  color: var(--muted);
+  color: var(--accent-text);
 }
 
-.table tbody tr:hover {
-  background: #fafafa;
+.table tbody tr:last-child td,
+.table tbody tr:last-child th {
+  border-bottom: none;
+}
+
+.table tbody tr:hover td {
+  background: #f7faff;
 }
 
 .table tfoot td {
   font-weight: 600;
-  background: var(--bg);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  border-top: 1px solid var(--border);
   border-bottom: none;
 }
 
@@ -347,20 +383,20 @@ textarea:focus {
   padding: 24px;
 }
 
-.tag {
+.pill {
+  display: inline-block;
   font-size: 12px;
-  padding: 0 6px;
-  border: 1px solid currentColor;
-  border-radius: 2px;
+  line-height: 1.6;
+  padding: 0 8px;
+  border-radius: 10px;
 }
 
-.tag-low {
-  color: var(--warn);
-}
-
-.tag-out {
-  color: var(--danger);
-}
+.pill-blue { background: #e0ecfb; color: #1e4f86; }
+.pill-green { background: #def3e7; color: #176b46; }
+.pill-orange { background: #fdebd3; color: #9a4a07; }
+.pill-red { background: #fbe0dd; color: #a32b1f; }
+.pill-purple { background: #ece6f9; color: #5b3a9c; }
+.pill-gray { background: #eceff3; color: #4b5563; }
 
 /* ピボット */
 .pivot-controls {
@@ -371,6 +407,7 @@ textarea:focus {
   margin-bottom: 12px;
   background: #fff;
   border: 1px solid var(--border);
+  border-radius: var(--radius);
 }
 
 .pivot-controls label {
@@ -401,7 +438,8 @@ textarea:focus {
 
 .table.pivot .total {
   font-weight: 600;
-  background: var(--bg);
+  background: var(--accent-soft);
+  color: var(--accent-text);
 }
 
 /* フォーム */
@@ -415,6 +453,7 @@ textarea:focus {
 .page > .form {
   background: #fff;
   border: 1px solid var(--border);
+  border-radius: var(--radius);
   padding: 16px;
 }
 
@@ -457,6 +496,7 @@ textarea:focus {
 .modal {
   background: #fff;
   border: 1px solid var(--border);
+  border-radius: var(--radius);
   padding: 20px;
   width: 640px;
   max-width: 95vw;

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { trackEvent } from './analytics';
+import Pill from './Pill';
 
 type OrderType = '受注' | '発注';
 type OrderStatus = '未処理' | '処理中' | '完了' | 'キャンセル';
@@ -172,7 +173,7 @@ export default function OrderManagement() {
         <tbody>
           {filteredOrders.map(order => (
             <tr key={order.id}>
-              <td>{order.type}</td>
+              <td><Pill label={order.type} /></td>
               <td>{order.orderNumber}</td>
               <td className="wrap">{order.itemName}</td>
               <td className="wrap">{order.partner}</td>
@@ -181,7 +182,7 @@ export default function OrderManagement() {
               <td className="num">¥{order.totalAmount.toLocaleString()}</td>
               <td>{order.orderDate}</td>
               <td>{order.deliveryDate}</td>
-              <td>{order.status}</td>
+              <td><Pill label={order.status} /></td>
               <td className="actions">
                 <button className="link" onClick={() => handleOpenModal(order)}>編集</button>
                 <button className="link danger" onClick={() => handleDelete(order.id)}>削除</button>
