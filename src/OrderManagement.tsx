@@ -140,7 +140,7 @@ export default function OrderManagement({ intent }: { intent?: OrderIntent | nul
         </div>
       </div>
 
-      <table className="table">
+      <table className="table cards">
         <thead>
           <tr>
             <th>区分</th>
@@ -159,16 +159,16 @@ export default function OrderManagement({ intent }: { intent?: OrderIntent | nul
         <tbody>
           {filteredOrders.map(order => (
             <tr key={order.id}>
-              <td><Pill label={order.type} /></td>
-              <td>{order.orderNumber}</td>
-              <td className="wrap">{order.itemName}</td>
-              <td className="wrap">{order.partner}</td>
-              <td className="num">{order.quantity.toLocaleString()}</td>
-              <td className="num">¥{order.unitPrice.toLocaleString()}</td>
-              <td className="num">¥{order.totalAmount.toLocaleString()}</td>
-              <td>{order.orderDate}</td>
-              <td className={isLate(order) ? 'minus strong free' : ''}><span className="nowrap">{order.deliveryDate}</span>{isLate(order) && <> <Pill label="遅れ" /></>}</td>
-              <td><Pill label={order.status} /></td>
+              <td data-label="区分" className="badge"><Pill label={order.type} /></td>
+              <td data-label="注文番号">{order.orderNumber}</td>
+              <td data-label="品名" className="wrap title">{order.itemName}</td>
+              <td data-label="取引先" className="wrap">{order.partner}</td>
+              <td data-label="数量" className="num">{order.quantity.toLocaleString()}</td>
+              <td data-label="単価" className="num">¥{order.unitPrice.toLocaleString()}</td>
+              <td data-label="金額" className="num">¥{order.totalAmount.toLocaleString()}</td>
+              <td data-label="注文日">{order.orderDate}</td>
+              <td data-label="納期" className={isLate(order) ? 'minus strong free' : ''}><span className="nowrap">{order.deliveryDate}</span>{isLate(order) && <> <Pill label="遅れ" /></>}</td>
+              <td data-label="状態"><Pill label={order.status} /></td>
               <td className="actions">
                 <button className="link" onClick={() => handleOpenModal(order)}>編集</button>
                 <button className="link danger" onClick={() => handleDelete(order.id)}>削除</button>
